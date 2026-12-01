@@ -1,11 +1,25 @@
 import { logger } from './logger.js'
 import { AuthError, NotFoundError, RateLimitError, ApiError } from './errors.js'
-import type { Format, MeetingScope, Source, Template } from './types.js'
+import type { Format, MeetingScope, Source, SourceInput, Template } from './types.js'
 
 const DEFAULT_BASE_URL = 'https://backend.mymeet.ai'
 const REQUEST_TIMEOUT_MS = 15_000
 const MAX_RETRIES = 3
 const RETRY_DELAYS = [1_000, 2_000, 4_000] // exponential backoff
+
+const MEETING_HOST_PATTERNS: { source: Source; hosts: string[]; pathPrefix?: string }[] = [
+	{ source: 'gmeet', hosts: ['meet.google.com'] },
+	{ source: 'zoom', hosts: ['zoom.us', 'zoom.com'] },
+	{ source: 'yandextelemost', hosts: ['telemost.yandex', 'telemost.360.yandex'] },
+	{ source: 'msteams', hosts: ['teams.microsoft.com', 'teams.live.com', 'teams.microsoft.us'] },
+	{ source: 'mtslink', hosts: ['mts-link.ru'] },
+	{ source: 'konturtalk', hosts: ['.ktalk.', 'talk.magnit', 'talk.a101', 'konturtalk.'] },
+	{ source: 'sberjazz', hosts: ['salutejazz', 'jazz.sber', 'salute.online'] },
+	{ source: 'lark', hosts: ['larksuite.com', 'larkoffice.com', 'feishu.cn'] },
+	{ source: 'bitrix24', hosts: ['bitrix24'], pathPrefix: '/video/' },
+	{ source: 'trueconf', hosts: ['trueconf'] },
+	{ source: 'jitsi', hosts: ['meet.jit.si', 'jitsi'] },
+]
 
 export type Credential =
 	| { kind: 'apikey'; apiKey: string }
@@ -162,17 +176,21 @@ export class MyMeetApiClient {
 		title: string
 		dateTime: string
 		template: Template
-		source?: Source
+		source?: SourceInput
 		password?: string
 		cron?: string
 		participants?: string[]
 	}): Promise<unknown> {
+		let source = params.source ?? this.detectSource(params.link)
+		if (source === 'telemost') source = 'yandextelemost'
+		if (source === 'teams') source = 'msteams'
+
 		return this.request('POST', '/api/record-meeting', {
 			link: params.link,
 			title: params.title,
 			local_date_time: params.dateTime,
 			template_name: params.template,
-			source: params.source ?? this.detectSource(params.link),
+			source,
 			meeting_password: params.password,
 			cron: params.cron,
 			participants: params.participants,
@@ -213,21 +231,12 @@ export class MyMeetApiClient {
 		return this.request('DELETE', `/api/video/report?meeting_id=${encodeURIComponent(meetingId)}`)
 	}
 
-	private detectSource(url: string): string {
-		const lower = url.toLowerCase()
-		if (lower.includes('meet.google.com')) return 'gmeet'
-		if (lower.includes('zoom.us') || lower.includes('zoom.com')) return 'zoom'
-		if (
-			lower.includes('teams.microsoft.com') ||
-			lower.includes('teams.live.com')
-		)
-			return 'teams'
-		if (lower.includes('telemost.yandex')) return 'telemost'
-		if (lower.includes('jazz.sber') || lower.includes('salute.online'))
-			return 'sberjazz'
-		if (lower.includes('trueconf.')) return 'trueconf'
-		if (lower.includes('konturtalk.')) return 'konturtalk'
-		if (lower.includes('jitsi') || lower.includes('meet.jit.si')) return 'jitsi'
-		return 'gmeet' // fallback
+	private detectSource(link: string): Source | undefined {
+		const { hostname, pathname } = new URL(link)
+		const dottedHostname = `.${hostname}.`
+		return MEETING_HOST_PATTERNS.find(({ hosts, pathPrefix }) =>
+			hosts.some(pattern => dottedHostname.includes(pattern)) &&
+			(!pathPrefix || pathname.toLowerCase().startsWith(pathPrefix)),
+		)?.source
 	}
 }

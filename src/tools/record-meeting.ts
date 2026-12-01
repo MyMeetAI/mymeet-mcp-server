@@ -6,7 +6,7 @@ import { formatToolError } from '../errors.js';
 export function registerRecordMeeting(server: McpServer, client: MyMeetApiClient): void {
   server.tool(
     'mymeet_record_meeting',
-    'Schedule or start recording an online meeting. Supports 8 platforms: Google Meet, Zoom, MS Teams, Yandex Telemost, SberJazz, TrueConf, KonturTalk, Jitsi. Can schedule recurring recordings via cron expression.',
+    'Schedule or start recording in Google Meet, Zoom, Yandex Telemost, SberJazz, TrueConf, KonturTalk, Microsoft Teams, Jitsi, MTS Link, Lark, or Bitrix24. Use a cron expression for recurring recordings.',
     RecordMeetingSchema.shape,
     async (params) => {
       try {
