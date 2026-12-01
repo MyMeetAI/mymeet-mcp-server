@@ -135,6 +135,8 @@ describe('MyMeetApiClient — request shapes match the backend contract', () => 
     ['https://gov.teams.microsoft.us/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', undefined, 'msteams'],
     ['https://teams.microsoft.com/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', 'msteams', 'msteams'],
     ['https://company.ktalk.ru/room', undefined, 'konturtalk'],
+    ['https://ktalk.ru/room', undefined, 'konturtalk'],
+    ['https://www.talktalk.co.uk/help', undefined, undefined],
     ['https://talk.magnit.ru/room', undefined, 'konturtalk'],
     ['https://talk.a101.ru/room', undefined, 'konturtalk'],
     ['https://meet.google.com/abc-defg-hij', undefined, 'gmeet'],

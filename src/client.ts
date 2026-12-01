@@ -13,7 +13,7 @@ const MEETING_HOST_PATTERNS: { source: Source; hosts: string[]; pathPrefix?: str
 	{ source: 'yandextelemost', hosts: ['telemost.yandex', 'telemost.360.yandex'] },
 	{ source: 'msteams', hosts: ['teams.microsoft.com', 'teams.live.com', 'teams.microsoft.us'] },
 	{ source: 'mtslink', hosts: ['mts-link.ru'] },
-	{ source: 'konturtalk', hosts: ['ktalk', 'talk.magnit', 'talk.a101', 'konturtalk.'] },
+	{ source: 'konturtalk', hosts: ['.ktalk.', 'talk.magnit', 'talk.a101', 'konturtalk.'] },
 	{ source: 'sberjazz', hosts: ['salutejazz', 'jazz.sber', 'salute.online'] },
 	{ source: 'lark', hosts: ['larksuite.com', 'larkoffice.com', 'feishu.cn'] },
 	{ source: 'bitrix24', hosts: ['bitrix24'], pathPrefix: '/video/' },
@@ -233,8 +233,9 @@ export class MyMeetApiClient {
 
 	private detectSource(link: string): Source | undefined {
 		const { hostname, pathname } = new URL(link)
+		const dottedHostname = `.${hostname}.`
 		return MEETING_HOST_PATTERNS.find(({ hosts, pathPrefix }) =>
-			hosts.some(pattern => hostname.includes(pattern)) &&
+			hosts.some(pattern => dottedHostname.includes(pattern)) &&
 			(!pathPrefix || pathname.toLowerCase().startsWith(pathPrefix)),
 		)?.source
 	}
