@@ -61,7 +61,7 @@ For a recorded meeting or an uploaded file, `ready: true` means its transcript a
 
 For link imports, call this tool with the `meetingId` from `mymeet_import_media`. Check `mediaImport.phase` to track the whole recording. `pending`, `downloading`, `validating`, `retry_wait`, `ready`, and `processing` are in progress. `completed`, `failed`, and `cancelled` are terminal. On a split recording, `ready: true` can describe the first part while later parts are still processing. The report's `followup_v2.part.meetings` lists the available parts and their IDs.
 
-When available, `mediaImport` includes `downloadedBytes`, `totalBytes`, `processingPercentage`, `generation`, `attempt`, or an `error` with `code` and `retryable`.
+When available, `mediaImport` includes `downloadedBytes`, `totalBytes`, `processingPercentage`, `generation`, `attempt`, or an `error` with `code` and `retryable`. A failed import is not restarted: when `retryable` is `true`, start it again with `mymeet_import_media` and a new `requestId` (the old ID returns the same failed import).
 
 `parseError: true` means the server could not read the full status response. Check again before reporting completion. If the meeting status itself is unreadable, the tool returns `status: "unknown"` and `ready: false`.
 

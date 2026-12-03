@@ -59,6 +59,7 @@ export function registerGetMeetingStatus(server: McpServer, client: MyMeetApiCli
         'For a linked recording, use `mediaImport.phase` with the original import meeting ID. ' +
         'Check again until `completed`, `failed`, or `cancelled`. ' +
         'If the phase is `failed`, report `mediaImport.error.code` and whether it is retryable. ' +
+        'A failed import is not restarted: to try a retryable one again, call `mymeet_import_media` with a new `requestId`. ' +
         '`parseError: true` means some or all of the status could not be read. Check again before reporting completion.',
       inputSchema: MeetingIdSchema.shape,
       annotations: { readOnlyHint: true },
