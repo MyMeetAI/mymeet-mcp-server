@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { MyMeetApiClient } from '../src/client.js';
+import { RecordMeetingSchema } from '../src/types.js';
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -122,6 +123,48 @@ describe('MyMeetApiClient — request shapes match the backend contract', () => 
       body: JSON.parse(((init as RequestInit).body as string) ?? 'null'),
     };
   }
+
+  it.each([
+    ['https://telemost.360.yandex.ru/j/123', undefined, 'yandextelemost'],
+    ['https://telemost.yandex.ru/j/123', undefined, 'yandextelemost'],
+    ['https://telemost.360.yandex.ru/j/123', 'telemost', 'yandextelemost'],
+    ['https://telemost.yandex.ru/j/123', 'yandextelemost', 'yandextelemost'],
+    ['https://teams.microsoft.com/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', undefined, 'msteams'],
+    ['https://teams.live.com/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', 'teams', 'msteams'],
+    ['https://teams.microsoft.us/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', undefined, 'msteams'],
+    ['https://gov.teams.microsoft.us/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', undefined, 'msteams'],
+    ['https://teams.microsoft.com/l/meetup-join/19%3ameeting_abcd%40thread.v2/0', 'msteams', 'msteams'],
+    ['https://company.ktalk.ru/room', undefined, 'konturtalk'],
+    ['https://ktalk.ru/room', undefined, 'konturtalk'],
+    ['https://www.talktalk.co.uk/help', undefined, undefined],
+    ['https://talk.magnit.ru/room', undefined, 'konturtalk'],
+    ['https://talk.a101.ru/room', undefined, 'konturtalk'],
+    ['https://meet.google.com/abc-defg-hij', undefined, 'gmeet'],
+    ['https://us02web.zoom.us/j/123?pwd=jitsi', undefined, 'zoom'],
+    ['https://salutejazz.ru/room', undefined, 'sberjazz'],
+    ['https://trueconf.example/c/room', undefined, 'trueconf'],
+    ['https://meet.jit.si/room', undefined, 'jitsi'],
+    ['https://my.mts-link.ru/j/123', undefined, 'mtslink'],
+    ['https://vc.larksuite.com/j/123', undefined, 'lark'],
+    ['https://company.bitrix24.ru/video/123', undefined, 'bitrix24'],
+    ['https://company.bitrix24.ru/crm/123', undefined, undefined],
+    ['https://company.example/room?next=telemost.yandex.ru', undefined, undefined],
+  ])('record sends the API source for %s (source %s)', async (link, source, expected) => {
+    const fetchMock = vi.fn(async () => okText());
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new MyMeetApiClient('k', 'https://backend.example');
+    const params = RecordMeetingSchema.parse({
+      link, source, title: 'Meeting', dateTime: '2026-12-01T14:00:00', template: 'default-meeting',
+    });
+
+    await client.recordMeeting(params);
+
+    const { url, method, body } = lastCall(fetchMock);
+    expect(method).toBe('POST');
+    expect(url.pathname).toBe('/api/record-meeting');
+    if (expected === undefined) expect(body).not.toHaveProperty('source');
+    else expect(body.source).toBe(expected);
+  });
 
   it('rename sends camelCase meetingId/newName', async () => {
     const fetchMock = vi.fn(async () => okText());

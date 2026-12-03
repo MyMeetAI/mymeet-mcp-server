@@ -256,7 +256,7 @@ Read-only tools default to the current user's meetings (`scope: "mine"`); pass `
 | `mymeet_get_transcript` | read | Full transcript with speaker labels and timestamps |
 | `mymeet_search_meetings` | read | Search across all pages by title, people, date range, or status |
 | `mymeet_download_meeting` | read | Export report — `md`/`json` inline, `pdf`/`docx` as a download URL |
-| `mymeet_record_meeting` | write | Schedule/start recording on 8 platforms, with optional cron |
+| `mymeet_record_meeting` | write | Schedule/start recording on 11 platforms, with optional cron |
 | `mymeet_import_media` | write | Import one public YouTube, Yandex Disk, or Google Drive recording |
 | `mymeet_rename_meeting` | write | Rename a meeting |
 | `mymeet_regenerate_template` | write | Re-analyze a meeting with a different template |
@@ -287,7 +287,7 @@ Used by `mymeet_record_meeting` and `mymeet_regenerate_template`:
 
 ## Supported platforms
 
-Google Meet · Zoom · Microsoft Teams · Yandex Telemost · SberJazz · TrueConf · KonturTalk · Jitsi
+Google Meet · Zoom · Microsoft Teams · Yandex Telemost · SberJazz · TrueConf · KonturTalk · Jitsi · MTS Link · Lark · Bitrix24
 
 The platform is auto-detected from the meeting URL, or set it explicitly with the `source` parameter.
 

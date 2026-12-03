@@ -42,17 +42,21 @@ export const TEMPLATE_DESCRIPTIONS: Record<Template, string> = {
 export const SOURCES = [
   'gmeet',
   'zoom',
-  'telemost',
+  'yandextelemost',
   'sberjazz',
   'trueconf',
   'konturtalk',
-  'teams',
+  'msteams',
   'jitsi',
+  'mtslink',
+  'lark',
+  'bitrix24',
 ] as const;
 
 export type Source = (typeof SOURCES)[number];
 
-export const SourceSchema = z.enum(SOURCES);
+export const SourceSchema = z.enum([...SOURCES, 'telemost', 'teams']);
+export type SourceInput = z.infer<typeof SourceSchema>;
 
 // ── Export formats ───────────────────────────────────────────────────────────
 
@@ -148,14 +152,14 @@ export const RecordMeetingSchema = z.object({
   link: z
     .string()
     .url()
-    .describe('Meeting URL (Google Meet, Zoom, Teams, Telemost, SberJazz, TrueConf, KonturTalk, Jitsi)'),
+    .describe('URL of the online meeting to record'),
   title: z.string().min(1).describe('Meeting title'),
   dateTime: z
     .string()
     .describe('Local datetime for recording start (ISO 8601, e.g. 2024-03-15T14:00:00)'),
   template: TemplateSchema.describe('Template for AI analysis after recording'),
   source: SourceSchema.optional().describe(
-    'Meeting platform. Auto-detected from URL if omitted.',
+    'Meeting platform. Auto-detected from the URL if omitted. The legacy names telemost and teams are accepted for yandextelemost and msteams.',
   ),
   password: z.string().optional().describe('Meeting password, if required'),
   cron: z

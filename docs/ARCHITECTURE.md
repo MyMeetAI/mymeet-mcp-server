@@ -61,7 +61,7 @@ src/
     ├── get-transcript.ts        # Returns ONLY transcript (separate to avoid 25K limit)
     ├── search-meetings.ts       # Client-side filtering (API has no search endpoint)
     ├── download-meeting.ts      # md/json inline, pdf/docx as URL
-    ├── record-meeting.ts        # 8 platforms + cron + auto-detect source
+    ├── record-meeting.ts        # 11 platforms + cron + auto-detect source
     ├── import-media.ts          # Public recording links and idempotent submission
     ├── rename-meeting.ts
     ├── regenerate-template.ts   # Re-analyze with different template

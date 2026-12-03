@@ -222,20 +222,24 @@ Schedule or start recording an online meeting.
 | `title` | string | Yes | Meeting title |
 | `dateTime` | string | Yes | ISO 8601 local datetime (e.g. `2024-03-15T14:00:00`) |
 | `template` | enum | Yes | One of 11 templates (see Templates section) |
-| `source` | enum | No | Auto-detected from URL. Options: `gmeet`, `zoom`, `telemost`, `sberjazz`, `trueconf`, `konturtalk`, `teams`, `jitsi` |
+| `source` | enum | No | Auto-detected from the URL. Supported values are `gmeet`, `zoom`, `yandextelemost`, `sberjazz`, `trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, and `bitrix24`. The legacy values `telemost` and `teams` are also accepted. |
 | `password` | string | No | Meeting password if required |
 | `cron` | string | No | UTC cron expression for recurring recordings |
 | `participants` | string[] | No | Expected participant names |
 
-**Source auto-detection:** The server detects the platform from the URL:
+**Source auto-detection** recognizes meeting hosts including the following.
+
 - `meet.google.com/*` → `gmeet`
 - `*.zoom.us/*` or `*.zoom.com/*` → `zoom`
-- `teams.microsoft.com/*` → `teams`
-- `telemost.yandex.*` → `telemost`
-- `jazz.sber.*` or `salute.online` → `sberjazz`
+- `teams.microsoft.com`, `teams.live.com`, `teams.microsoft.us`, or `gov.teams.microsoft.us` → `msteams`
+- `telemost.yandex.*` or `telemost.360.yandex.*` → `yandextelemost`
+- `jazz.sber.*`, `salutejazz.ru`, or `salute.online` → `sberjazz`
 - `trueconf.*` → `trueconf`
-- `konturtalk.*` → `konturtalk`
+- `*.ktalk.ru`, `talk.magnit.*`, or `talk.a101.*` → `konturtalk`
 - `*jitsi*` or `meet.jit.si` → `jitsi`
+- `*.mts-link.ru` → `mtslink`
+- `*.larksuite.com`, `*.larkoffice.com`, or `*.feishu.cn` → `lark`
+- `*.bitrix24.*/video/*` → `bitrix24`
 
 **Cron examples:**
 - `0 14 * * 1` — Every Monday at 14:00 UTC
@@ -246,7 +250,7 @@ Schedule or start recording an online meeting.
 
 **Edge cases:**
 - Invalid URL: returns `ValidationError`
-- Unrecognized platform: falls back to `gmeet`
+- When the MCP server cannot identify the platform, it omits `source`. The API checks the link against its supported providers, including custom meeting hosts, and returns an error for unsupported links.
 - Past datetime: the API may reject or start immediately (depends on backend)
 
 ---

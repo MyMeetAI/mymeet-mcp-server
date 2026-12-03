@@ -256,7 +256,7 @@ Claude Desktop может использовать hosted-эндпоинт че�
 | `mymeet_get_transcript` | чтение | Полный транскрипт с именами спикеров и таймкодами |
 | `mymeet_search_meetings` | чтение | Поиск по всем страницам: название, участники, период, статус |
 | `mymeet_download_meeting` | чтение | Экспорт отчёта — `md`/`json` в ответе, `pdf`/`docx` ссылкой на скачивание |
-| `mymeet_record_meeting` | запись | Запланировать/начать запись на 8 платформах, опционально по cron |
+| `mymeet_record_meeting` | запись | Запланировать/начать запись на 11 платформах, опционально по cron |
 | `mymeet_import_media` | запись | Импортировать одну публичную запись с YouTube, Яндекс Диска или Google Drive |
 | `mymeet_rename_meeting` | запись | Переименовать встречу |
 | `mymeet_regenerate_template` | запись | Повторно проанализировать встречу с другим шаблоном |
@@ -287,7 +287,7 @@ Claude Desktop может использовать hosted-эндпоинт че�
 
 ## Поддерживаемые платформы
 
-Google Meet · Zoom · Microsoft Teams · Яндекс Телемост · SberJazz · TrueConf · Контур.Толк · Jitsi
+Google Meet · Zoom · Microsoft Teams · Яндекс Телемост · SberJazz · TrueConf · Контур.Толк · Jitsi · МТС Линк · Lark · Битрикс24
 
 Платформа определяется автоматически по ссылке на встречу, либо задайте её явно параметром `source`.
 
