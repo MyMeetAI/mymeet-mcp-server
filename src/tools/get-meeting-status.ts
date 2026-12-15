@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { MyMeetApiClient } from '../client.js';
 import { MeetingIdSchema, isReadyStatus } from '../types.js';
@@ -50,8 +50,8 @@ export function buildStatusPayload(meetingId: string, result: unknown) {
   };
 }
 
-export function registerGetMeetingStatus(server: McpServer, client: MyMeetApiClient): void {
-  server.registerTool(
+export function registerGetMeetingStatus(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.registerTool(
     'mymeet_get_meeting_status',
     {
       description:

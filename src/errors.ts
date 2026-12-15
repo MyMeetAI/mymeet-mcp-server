@@ -4,6 +4,7 @@
  * Every error includes a `suggestion` field that tells the LLM what to do next.
  * This is our competitive advantage — most MCP servers return cryptic errors.
  */
+import { bearerChallenge } from './auth.js';
 
 export class MyMeetError extends Error {
   constructor(
@@ -24,6 +25,38 @@ export class AuthError extends MyMeetError {
       401,
     );
     this.name = 'AuthError';
+  }
+}
+
+export class AccountMismatchError extends MyMeetError {
+  public readonly wwwAuthenticate: string;
+
+  constructor(email: string, resourceMetadata: string) {
+    super(
+      `Signed in as ${email}, but MyMeet did not accept this account`,
+      'Usually there is no MyMeet account with this email. ' +
+        'Ask the user to reconnect MyMeet and sign in with the email they use in MyMeet.',
+      401,
+    );
+    this.name = 'AccountMismatchError';
+    // ChatGPT documents only insufficient_scope as the signal to offer reconnecting.
+    this.wwwAuthenticate = bearerChallenge(resourceMetadata, {
+      code: 'insufficient_scope',
+      description: 'MyMeet did not accept the signed-in account. Reconnect and sign in with the email you use in MyMeet.',
+    });
+  }
+}
+
+export class AccessDeniedError extends MyMeetError {
+  constructor(message: string) {
+    super(
+      message,
+      'MyMeet refused this request for the connected account. If the message is about a plan or workspace, ' +
+        'ask the user to pick, in MyMeet integration settings, a workspace where they have a paid seat ' +
+        'and integrations are enabled: https://app.mymeet.ai/settings',
+      403,
+    );
+    this.name = 'AccessDeniedError';
   }
 }
 
@@ -120,6 +153,7 @@ export class MediaImportError extends MyMeetError {
 export function formatToolError(error: unknown): {
   isError: true;
   content: Array<{ type: 'text'; text: string }>;
+  _meta?: Record<string, unknown>;
 } {
   if (error instanceof MyMeetError) {
     return {
@@ -139,6 +173,10 @@ export function formatToolError(error: unknown): {
           ),
         },
       ],
+      // ChatGPT shows its reconnect prompt only for this result-level key (OpenAI Apps SDK auth docs).
+      ...(error instanceof AccountMismatchError && {
+        _meta: { 'mcp/www_authenticate': [error.wwwAuthenticate] },
+      }),
     };
   }
 

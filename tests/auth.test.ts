@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SignJWT, generateKeyPair } from 'jose';
 import {
+  bearerChallenge,
   createVerifier,
   extractBearerToken,
+  extractSubject,
   extractVerifiedEmail,
   isJwtFormat,
   jwksUrl,
   readOAuthConfig,
+  resourceMetadataUrl,
   type OAuthConfig,
 } from '../src/auth.js';
 
@@ -125,6 +128,37 @@ describe('extractVerifiedEmail', () => {
         CONFIG,
       ),
     ).toThrow(/usable email/);
+  });
+});
+
+describe('resourceMetadataUrl', () => {
+  it('serves the metadata from the origin of the audience, not from its path', () => {
+    expect(resourceMetadataUrl(CONFIG)).toBe('https://mcp.mymeet.ai/.well-known/oauth-protected-resource');
+  });
+});
+
+describe('bearerChallenge', () => {
+  const metadata = 'https://mcp.mymeet.ai/.well-known/oauth-protected-resource';
+
+  it('only points at the metadata when the request carried no credential', () => {
+    expect(bearerChallenge(metadata)).toBe(`Bearer resource_metadata="${metadata}"`);
+  });
+
+  it('adds the RFC 6750 error for a credential that was refused', () => {
+    expect(bearerChallenge(metadata, { code: 'invalid_token', description: 'Token expired' })).toBe(
+      `Bearer resource_metadata="${metadata}", error="invalid_token", error_description="Token expired"`,
+    );
+  });
+});
+
+describe('extractSubject', () => {
+  it('returns the identity provider user id', () => {
+    expect(extractSubject({ sub: 'google-oauth2|1234567890' })).toBe('google-oauth2|1234567890');
+  });
+
+  it('throws when the subject is missing or blank', () => {
+    expect(() => extractSubject({})).toThrow(/subject/);
+    expect(() => extractSubject({ sub: '   ' })).toThrow(/subject/);
   });
 });
 

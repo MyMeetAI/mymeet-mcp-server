@@ -63,6 +63,32 @@ export function isJwtFormat(token: string): boolean {
   return parts.length === 3 && parts.every((p) => p.length > 0 && /^[A-Za-z0-9_-]+$/.test(p));
 }
 
+/**
+ * RFC 9728: metadata lives on the resource's own origin, and the resource IS the
+ * audience — so this server must be served on the audience's origin (true on our deploy).
+ */
+export function resourceMetadataUrl(config: OAuthConfig): string {
+  return `${new URL(config.audience).origin}/.well-known/oauth-protected-resource`;
+}
+
+export type ChallengeError = {
+  code: 'invalid_token' | 'insufficient_scope';
+  /** RFC 6750 allows only printable ASCII without `"` and `\` here. */
+  description: string;
+};
+
+/**
+ * `WWW-Authenticate` value pointing the client at our metadata. Without `error`
+ * when the request carried no credential at all (RFC 6750 §3).
+ */
+export function bearerChallenge(resourceMetadata: string, error?: ChallengeError): string {
+  const params = [`resource_metadata="${resourceMetadata}"`];
+  if (error) {
+    params.push(`error="${error.code}"`, `error_description="${error.description}"`);
+  }
+  return `Bearer ${params.join(', ')}`;
+}
+
 /** Auth0 publishes its keys at `<issuer>.well-known/jwks.json`. */
 export function jwksUrl(issuer: string): URL {
   const base = issuer.endsWith('/') ? issuer : `${issuer}/`;
@@ -105,4 +131,15 @@ export function extractVerifiedEmail(payload: JWTPayload, config: OAuthConfig): 
     throw new Error('Token does not carry a usable email claim');
   }
   return email.trim();
+}
+
+/**
+ * The identity provider's stable user id. Unlike the email it never changes or
+ * gets reused, which is what ChatGPT needs to tell connected accounts apart.
+ */
+export function extractSubject(payload: JWTPayload): string {
+  if (typeof payload.sub !== 'string' || !/\S/.test(payload.sub)) {
+    throw new Error('Token does not carry a subject');
+  }
+  return payload.sub;
 }

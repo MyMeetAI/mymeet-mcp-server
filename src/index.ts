@@ -20,16 +20,22 @@ import {
   extractBearerToken,
   isJwtFormat,
   extractVerifiedEmail,
+  extractSubject,
+  resourceMetadataUrl,
+  bearerChallenge,
+  type ChallengeError,
+  type OAuthConfig,
 } from './auth.js';
 
-function sendUnauthorized(res: ServerResponse, oauthConfig: ReturnType<typeof readOAuthConfig>): void {
+const INVALID_TOKEN: ChallengeError = {
+  code: 'invalid_token',
+  description: 'The access token is invalid or expired. Sign in to MyMeet again.',
+};
+
+function sendUnauthorized(res: ServerResponse, oauthConfig: OAuthConfig | null, error?: ChallengeError): void {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (oauthConfig) {
-    // RFC 9728: metadata lives on the resource's own origin, and the resource IS the
-    // audience — so this server must be served on the audience's origin (true on our deploy).
-    const base = new URL(oauthConfig.audience).origin;
-    headers['WWW-Authenticate'] =
-      `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"`;
+    headers['WWW-Authenticate'] = bearerChallenge(resourceMetadataUrl(oauthConfig), error);
   }
   res.writeHead(401, headers);
   res.end(
@@ -142,10 +148,15 @@ async function main(): Promise<void> {
       if (token && oauthConfig && verifyToken && isJwtFormat(token)) {
         try {
           const payload = await verifyToken(token);
-          credential = { kind: 'oauth', email: extractVerifiedEmail(payload, oauthConfig) };
+          credential = {
+            kind: 'oauth',
+            email: extractVerifiedEmail(payload, oauthConfig),
+            subject: extractSubject(payload),
+            resourceMetadata: resourceMetadataUrl(oauthConfig),
+          };
         } catch {
           logger.warn('Rejected an OAuth token'); // never log the token itself
-          sendUnauthorized(res, oauthConfig);
+          sendUnauthorized(res, oauthConfig, INVALID_TOKEN);
           return;
         }
       } else if (token) {

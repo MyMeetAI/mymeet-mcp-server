@@ -22,6 +22,10 @@ import { registerRenameMeeting } from './tools/rename-meeting.js';
 import { registerRegenerateTemplate } from './tools/regenerate-template.js';
 import { registerUpdateSummary } from './tools/update-summary.js';
 import { registerDeleteMeeting } from './tools/delete-meeting.js';
+import { registerGetProfile } from './tools/get-profile.js';
+
+// OpenAI's tool-level auth descriptor: without it ChatGPT never offers to reconnect an account.
+const OAUTH_SECURITY_SCHEMES = [{ type: 'oauth2', scopes: ['openid', 'email', 'offline_access'] }];
 
 export function createServer(credential: Credential | string, baseUrl?: string): McpServer {
   const server = new McpServer(
@@ -42,23 +46,31 @@ export function createServer(credential: Credential | string, baseUrl?: string):
 
   logger.info('Registering tools...');
 
-  // Read-only
-  registerListMeetings(server, client);
-  registerGetMeetingStatus(server, client);
-  registerGetMeetingReport(server, client);
-  registerGetTranscript(server, client);
-  if (isSearchToolEnabled()) {
-    registerSearchMeetings(server, client);
-  }
-  registerDownloadMeeting(server, client);
+  const tools = [
+    // Read-only
+    registerListMeetings(server, client),
+    registerGetMeetingStatus(server, client),
+    registerGetMeetingReport(server, client),
+    registerGetTranscript(server, client),
+    ...(isSearchToolEnabled() ? [registerSearchMeetings(server, client)] : []),
+    registerDownloadMeeting(server, client),
 
-  // Write
-  registerRecordMeeting(server, client);
-  registerImportMedia(server, client);
-  registerRenameMeeting(server, client);
-  registerRegenerateTemplate(server, client);
-  registerUpdateSummary(server, client);
-  registerDeleteMeeting(server, client);
+    // Write
+    registerRecordMeeting(server, client),
+    registerImportMedia(server, client),
+    registerRenameMeeting(server, client),
+    registerRegenerateTemplate(server, client),
+    registerUpdateSummary(server, client),
+    registerDeleteMeeting(server, client),
+  ];
+
+  if (typeof credential !== 'string' && credential.kind === 'oauth') {
+    tools.push(registerGetProfile(server, client, credential));
+    for (const tool of tools) {
+      // OpenAI also reads a top-level field, which the SDK cannot emit; _meta is its documented mirror.
+      tool.update({ _meta: { ...tool._meta, securitySchemes: OAUTH_SECURITY_SCHEMES } });
+    }
+  }
 
   // ── Register templates resource ────────────────────────────────────────────
 

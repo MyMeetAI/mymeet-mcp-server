@@ -1,10 +1,10 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { MyMeetApiClient } from '../client.js';
 import { formatToolError } from '../errors.js';
 import { ImportMediaSchema } from '../types.js';
 
-export function registerImportMedia(server: McpServer, client: MyMeetApiClient): void {
-  server.registerTool(
+export function registerImportMedia(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.registerTool(
     'mymeet_import_media',
     {
       description:

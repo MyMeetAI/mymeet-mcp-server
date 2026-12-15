@@ -1,10 +1,10 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { MyMeetApiClient } from '../client.js';
 import { DownloadMeetingSchema } from '../types.js';
 import { formatToolError } from '../errors.js';
 
-export function registerDownloadMeeting(server: McpServer, client: MyMeetApiClient): void {
-  server.tool(
+export function registerDownloadMeeting(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.tool(
     'mymeet_download_meeting',
     'Get a download URL for a meeting report. For md and json formats, returns content directly. For pdf and docx, returns a download URL (binary formats cannot be returned inline).',
     DownloadMeetingSchema.shape,

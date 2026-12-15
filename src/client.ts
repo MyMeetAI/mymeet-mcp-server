@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { logger } from './logger.js'
-import { AuthError, NotFoundError, RateLimitError, ApiError, MediaImportError } from './errors.js'
+import {
+	AccessDeniedError,
+	AccountMismatchError,
+	AuthError,
+	NotFoundError,
+	RateLimitError,
+	ApiError,
+	MediaImportError,
+} from './errors.js'
 import type { Format, ImportMediaInput, MeetingScope, Source, SourceInput, Template } from './types.js'
 
 const DEFAULT_BASE_URL = 'https://backend.mymeet.ai'
@@ -19,6 +27,7 @@ const ImportRejectionSchema = z.object({
 	code: z.string().min(1).optional(),
 	message: z.string().min(1),
 })
+const BackendMessageSchema = z.object({ message: z.string().min(1) })
 
 function parseBody(text: string): unknown {
 	if (!text) return null
@@ -43,9 +52,14 @@ const MEETING_HOST_PATTERNS: { source: Source; hosts: string[]; pathPrefix?: str
 	{ source: 'jitsi', hosts: ['meet.jit.si', 'jitsi'] },
 ]
 
-export type Credential =
-	| { kind: 'apikey'; apiKey: string }
-	| { kind: 'oauth'; email: string }
+export type OAuthCredential = {
+	kind: 'oauth'
+	email: string
+	subject: string
+	resourceMetadata: string
+}
+
+export type Credential = { kind: 'apikey'; apiKey: string } | OAuthCredential
 
 export class MyMeetApiClient {
 	private credential: Credential
@@ -99,6 +113,11 @@ export class MyMeetApiClient {
 			if (!response.ok) {
 				const text = await response.text().catch(() => '')
 
+				if (response.status === 401 && this.credential.kind === 'oauth') {
+					logger.warn('MyMeet rejected the identity of an OAuth token')
+					throw new AccountMismatchError(this.credential.email, this.credential.resourceMetadata)
+				}
+
 				if (idempotencyKey) {
 					const rejection = ImportRejectionSchema.safeParse(parseBody(text))
 					if (rejection.success && (rejection.data.code || response.status === 403)) {
@@ -116,6 +135,13 @@ export class MyMeetApiClient {
 
 				if (response.status === 401) {
 					throw new AuthError()
+				}
+
+				if (response.status === 403) {
+					const refusal = BackendMessageSchema.safeParse(parseBody(text))
+					throw new AccessDeniedError(
+						refusal.success ? refusal.data.message.slice(0, 200) : text.slice(0, 200) || 'Access denied',
+					)
 				}
 
 				if (response.status === 404) {

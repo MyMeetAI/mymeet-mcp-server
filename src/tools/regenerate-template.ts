@@ -1,10 +1,10 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { MyMeetApiClient } from '../client.js';
 import { RegenerateTemplateSchema } from '../types.js';
 import { formatToolError } from '../errors.js';
 
-export function registerRegenerateTemplate(server: McpServer, client: MyMeetApiClient): void {
-  server.tool(
+export function registerRegenerateTemplate(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.tool(
     'mymeet_regenerate_template',
     'Re-analyze a processed meeting using a different template. Available templates: default-meeting, sales-meeting, sales-coaching, hr-interview, research-interview, team-sync, article, lecture-notes, one-to-one, protocol, medicine.',
     RegenerateTemplateSchema.shape,

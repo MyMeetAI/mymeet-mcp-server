@@ -114,7 +114,7 @@ Every API call has a 15-second timeout via `AbortController`.
 1. **Create** `src/tools/my-new-tool.ts`:
 
 ```typescript
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { MyMeetApiClient } from '../client.js';
 import { formatToolError } from '../errors.js';
 import { z } from 'zod';
@@ -123,8 +123,8 @@ const MySchema = z.object({
   meetingId: z.string().describe('The unique meeting ID'),
 });
 
-export function registerMyNewTool(server: McpServer, client: MyMeetApiClient): void {
-  server.tool(
+export function registerMyNewTool(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.tool(
     'mymeet_my_new_tool',            // Tool name (mymeet_ prefix)
     'Description for the LLM...',     // Be specific — this is how the LLM decides to use it
     MySchema.shape,                   // Zod schema → JSON Schema auto-generated
@@ -144,11 +144,14 @@ export function registerMyNewTool(server: McpServer, client: MyMeetApiClient): v
 
 2. **Add API method** to `src/client.ts` if needed.
 
-3. **Register** in `src/server.ts`:
+3. **Register** in `src/server.ts` by adding it to the `tools` array, so OAuth connections get its `securitySchemes`:
 ```typescript
 import { registerMyNewTool } from './tools/my-new-tool.js';
 // ...
-registerMyNewTool(server, client);
+const tools = [
+  // ...
+  registerMyNewTool(server, client),
+];
 ```
 
 4. **Update** tool count in server.ts log message.
