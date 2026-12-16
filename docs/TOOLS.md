@@ -380,7 +380,7 @@ Registered only for OAuth connections. ChatGPT calls it to label the connected a
 
 **Edge cases:**
 - MyMeet does not accept the signed-in email: `AccountMismatchError` with a reconnect challenge
-- No paid seat: the profile is still returned, other tools fail with `AccessDeniedError`
+- No paid seat: the profile is still returned, other tools fail with `AccessDeniedError`. `mymeet_import_media` keeps its own `MediaImportError` with code `forbidden` and the request ID, with the same suggestion
 
 ---
 
@@ -399,7 +399,7 @@ All tools return structured errors with an LLM-friendly `suggestion` field:
 | Error | HTTP Code | When | Suggestion |
 |-------|-----------|------|------------|
 | `AuthError` | 401 | Invalid or missing API key | Check MYMEET_API_KEY |
-| `AccountMismatchError` | 401 | OAuth sign-in is valid, but MyMeet does not accept its email | Reconnect and sign in with the MyMeet email. The result carries `_meta["mcp/www_authenticate"]`, so ChatGPT offers to reconnect |
+| `AccountMismatchError` | 401 | OAuth sign-in is valid, but MyMeet does not accept its email | Reconnect and sign in with the MyMeet email; if that email is already right, contact MyMeet support. The result carries `_meta["mcp/www_authenticate"]`, so ChatGPT offers to reconnect |
 | `AccessDeniedError` | 403 | MyMeet refused the account, e.g. no paid seat in the integrations workspace | Follow the backend message |
 | `NotFoundError` | 404 | Meeting ID doesn't exist | Use mymeet_list_meetings |
 | `NotReadyError` | — | Meeting not yet processed | Use mymeet_get_meeting_status |

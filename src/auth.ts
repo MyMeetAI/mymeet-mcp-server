@@ -73,7 +73,6 @@ export function resourceMetadataUrl(config: OAuthConfig): string {
 
 export type ChallengeError = {
   code: 'invalid_token' | 'insufficient_scope';
-  /** RFC 6750 allows only printable ASCII without `"` and `\` here. */
   description: string;
 };
 
@@ -84,7 +83,9 @@ export type ChallengeError = {
 export function bearerChallenge(resourceMetadata: string, error?: ChallengeError): string {
   const params = [`resource_metadata="${resourceMetadata}"`];
   if (error) {
-    params.push(`error="${error.code}"`, `error_description="${error.description}"`);
+    // RFC 6750 §3: error_description holds only printable ASCII without `"` and `\`.
+    const description = error.description.replace(/[^\x20\x21\x23-\x5B\x5D-\x7E]/g, '');
+    params.push(`error="${error.code}"`, `error_description="${description}"`);
   }
   return `Bearer ${params.join(', ')}`;
 }

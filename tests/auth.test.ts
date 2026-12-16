@@ -149,6 +149,14 @@ describe('bearerChallenge', () => {
       `Bearer resource_metadata="${metadata}", error="invalid_token", error_description="Token expired"`,
     );
   });
+
+  it('drops what RFC 6750 forbids, so a description cannot break its quotes or the header', () => {
+    expect(
+      bearerChallenge(metadata, { code: 'invalid_token', description: 'Say "hi"\\\r\nX-Injected: 1 — ok' }),
+    ).toBe(
+      `Bearer resource_metadata="${metadata}", error="invalid_token", error_description="Say hiX-Injected: 1  ok"`,
+    );
+  });
 });
 
 describe('extractSubject', () => {

@@ -35,7 +35,8 @@ export class AccountMismatchError extends MyMeetError {
     super(
       `Signed in as ${email}, but MyMeet did not accept this account`,
       'Usually there is no MyMeet account with this email. ' +
-        'Ask the user to reconnect MyMeet and sign in with the email they use in MyMeet.',
+        'Ask the user to reconnect MyMeet and sign in with the email they use in MyMeet. ' +
+        'If they already signed in with that email, the problem is on the MyMeet side: ask them to contact MyMeet support.',
       401,
     );
     this.name = 'AccountMismatchError';
@@ -47,15 +48,14 @@ export class AccountMismatchError extends MyMeetError {
   }
 }
 
+const WORKSPACE_ACCESS_SUGGESTION =
+  'MyMeet refused this request for the connected account. If the message is about a plan or workspace, ' +
+  'ask the user to pick, in MyMeet integration settings, a workspace where they have a paid seat ' +
+  'and integrations are enabled: https://app.mymeet.ai/settings';
+
 export class AccessDeniedError extends MyMeetError {
   constructor(message: string) {
-    super(
-      message,
-      'MyMeet refused this request for the connected account. If the message is about a plan or workspace, ' +
-        'ask the user to pick, in MyMeet integration settings, a workspace where they have a paid seat ' +
-        'and integrations are enabled: https://app.mymeet.ai/settings',
-      403,
-    );
+    super(message, WORKSPACE_ACCESS_SUGGESTION, 403);
     this.name = 'AccessDeniedError';
   }
 }
@@ -118,7 +118,7 @@ const importSuggestions: Readonly<Record<string, string>> = {
   unsupported_url: 'Use a public HTTPS link to one YouTube video, Yandex Disk file, or Google Drive file.',
   invalid_request: 'Check the import parameters before retrying.',
   unauthorized: 'Reconnect your MyMeet account or check your MyMeet API key.',
-  forbidden: 'Check access to the workspace selected for MyMeet integrations.',
+  forbidden: WORKSPACE_ACCESS_SUGGESTION,
   insufficient_minutes: 'Check the minute balance in your MyMeet API workspace.',
   idempotency_conflict: 'Reuse the original settings with this request ID, or use a new ID for a different import.',
   import_limit_reached: 'Wait for an active import to finish before starting another.',

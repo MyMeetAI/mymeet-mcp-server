@@ -92,6 +92,7 @@ describe('MyMeetApiClient — refused credentials', () => {
     const mismatch = error as AccountMismatchError;
     expect(mismatch.message).toContain('user@mymeet.ai');
     expect(mismatch.suggestion).not.toContain('MYMEET_API_KEY');
+    expect(mismatch.suggestion).toContain('contact MyMeet support');
     expect(mismatch.wwwAuthenticate).toBe(
       'Bearer resource_metadata="https://mcp.mymeet.ai/.well-known/oauth-protected-resource", ' +
         'error="insufficient_scope", ' +
