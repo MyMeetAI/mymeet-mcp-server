@@ -1,10 +1,18 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { MyMeetApiClient } from '../src/client.js';
+import { MyMeetApiClient, type OAuthCredential } from '../src/client.js';
+import { AccessDeniedError, AccountMismatchError, AuthError } from '../src/errors.js';
 import { RecordMeetingSchema } from '../src/types.js';
 
-function jsonResponse(body: unknown): Response {
+const OAUTH: OAuthCredential = {
+  kind: 'oauth',
+  email: 'user@mymeet.ai',
+  subject: 'google-oauth2|1234567890',
+  resourceMetadata: 'https://mcp.mymeet.ai/.well-known/oauth-protected-resource',
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { 'Content-Type': 'application/json' },
   });
 }
@@ -50,10 +58,7 @@ describe('MyMeetApiClient.listMeetings', () => {
     const fetchMock = vi.fn(async () => jsonResponse({ meetings: [], total: 0 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    const client = new MyMeetApiClient(
-      { kind: 'oauth', email: 'user@mymeet.ai' },
-      'https://backend.example',
-    );
+    const client = new MyMeetApiClient(OAUTH, 'https://backend.example');
     await client.listMeetings();
 
     const init = fetchMock.mock.calls[0][1] as RequestInit;
@@ -65,9 +70,81 @@ describe('MyMeetApiClient.listMeetings', () => {
 
   it('rejects an OAuth credential when MYMEET_SERVICE_SECRET is missing (fail closed)', () => {
     vi.stubEnv('MYMEET_SERVICE_SECRET', '');
-    expect(() => new MyMeetApiClient({ kind: 'oauth', email: 'user@mymeet.ai' })).toThrow(
-      /MYMEET_SERVICE_SECRET/,
+    expect(() => new MyMeetApiClient(OAUTH)).toThrow(/MYMEET_SERVICE_SECRET/);
+  });
+});
+
+describe('MyMeetApiClient — refused credentials', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('reports an OAuth identity MyMeet does not know as an account mismatch with a reconnect challenge', async () => {
+    vi.stubEnv('MYMEET_SERVICE_SECRET', 'svc-secret');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Unauthorized', { status: 401 })));
+
+    const error = await new MyMeetApiClient(OAUTH, 'https://backend.example')
+      .listMeetings()
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AccountMismatchError);
+    const mismatch = error as AccountMismatchError;
+    expect(mismatch.message).toContain('user@mymeet.ai');
+    expect(mismatch.suggestion).not.toContain('MYMEET_API_KEY');
+    expect(mismatch.suggestion).toContain('contact MyMeet support');
+    expect(mismatch.wwwAuthenticate).toBe(
+      'Bearer resource_metadata="https://mcp.mymeet.ai/.well-known/oauth-protected-resource", ' +
+        'error="insufficient_scope", ' +
+        'error_description="MyMeet did not accept the signed-in account. Reconnect and sign in with the email you use in MyMeet."',
     );
+  });
+
+  it('takes precedence over the import rejection, which cannot offer reconnecting', async () => {
+    vi.stubEnv('MYMEET_SERVICE_SECRET', 'svc-secret');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ code: 'unauthorized', message: 'Unauthorized' }, 401)),
+    );
+
+    await expect(
+      new MyMeetApiClient(OAUTH, 'https://backend.example').importMedia({
+        url: 'https://www.youtube.com/watch?v=abcdefghijk',
+        requestId: '767d204f-6c01-4ebf-8d9f-88ded24d5ac7',
+      }),
+    ).rejects.toBeInstanceOf(AccountMismatchError);
+  });
+
+  it('keeps the API-key hint for a rejected API key', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Unauthorized', { status: 401 })));
+
+    const error = await new MyMeetApiClient('bad-key', 'https://backend.example')
+      .listMeetings()
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AuthError);
+    expect(error).not.toBeInstanceOf(AccountMismatchError);
+  });
+
+  it('surfaces the backend reason for a refused seat instead of an "unexpected API error"', async () => {
+    const reason =
+      'Integrations require a paid seat. Select a workspace with a paid seat in MyMeet integration settings';
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ message: reason }, 403)));
+
+    const error = await new MyMeetApiClient('test-api-key', 'https://backend.example')
+      .listMeetings()
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AccessDeniedError);
+    expect((error as AccessDeniedError).message).toBe(reason);
+  });
+
+  it('falls back to the raw body when a refusal is not JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Forbidden', { status: 403 })));
+
+    await expect(
+      new MyMeetApiClient('test-api-key', 'https://backend.example').listMeetings(),
+    ).rejects.toThrow(new AccessDeniedError('Forbidden'));
   });
 });
 

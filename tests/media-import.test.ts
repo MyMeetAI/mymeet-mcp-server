@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccessDeniedError } from '../src/errors.js';
 import { createServer } from '../src/server.js';
 
 const requestId = '767d204f-6c01-4ebf-8d9f-88ded24d5ac7';
@@ -126,6 +127,15 @@ describe('mymeet_import_media', () => {
       error: true,
       payload: { code: 'forbidden', message, requestId },
     });
+  });
+
+  it('advises on a refused seat exactly as the other tools do', async () => {
+    const message = 'Integrations require a paid seat.';
+    fetchBackend.mockResolvedValueOnce(jsonResponse({ message }, { status: 403 }));
+
+    const { payload } = await callTool('mymeet_import_media', { url: youtubeUrl, requestId });
+
+    expect(payload.suggestion).toBe(new AccessDeniedError(message).suggestion);
   });
 
   it('explains how to retry an unconfirmed import safely', async () => {

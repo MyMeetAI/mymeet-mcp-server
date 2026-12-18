@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { MyMeetApiClient } from '../client.js';
 import { MeetingIdSchema, isReadyStatus } from '../types.js';
 import { formatToolError } from '../errors.js';
@@ -38,8 +38,8 @@ export function buildTranscriptResult(report: unknown): ToolTextResult {
   return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
 }
 
-export function registerGetTranscript(server: McpServer, client: MyMeetApiClient): void {
-  server.tool(
+export function registerGetTranscript(server: McpServer, client: MyMeetApiClient): RegisteredTool {
+  return server.tool(
     'mymeet_get_transcript',
     'Get the full transcript of a ready meeting (status "new" or "processed" — both mean the report is ready; "new" just flips to "processed" on first open) with speaker labels and timestamps. Use only when the user needs exact quotes or full conversation text. WARNING: transcripts can be very large.',
     MeetingIdSchema.shape,
